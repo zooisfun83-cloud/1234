@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a1628" />
+  <meta name="description" content="Dungeon Legion - 2.5D Action RPG with soldier summoning. No ads." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Dungeon Legion</title>
+  <!-- Critical fallback if stylesheet fails to load -->
+  <style>
+    html, body { margin: 0; background: #0a1628; color: #e8f4f0; font-family: system-ui, sans-serif; overflow: hidden; height: 100%; }
+    .hidden { display: none !important; }
+    #loading-screen { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0a1628; gap: 1rem; }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .screen { position: fixed; inset: 0; z-index: 20; }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="loading-brand">DUNGEON LEGION</div>
+    <div class="loading-bar-wrap"><div id="loading-bar"></div></div>
+    <div id="loading-text">Initializing...</div>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="main-menu" class="screen hidden">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-content">
+      <h1 class="game-title">DUNGEON<br/><span>LEGION</span></h1>
+      <p class="game-tagline">Summon. Conquer. Ascend.</p>
+      <div class="menu-buttons">
+        <button class="menu-btn primary" id="btn-start">START</button>
+        <button class="menu-btn" id="btn-continue">CONTINUE</button>
+        <button class="menu-btn" id="btn-equipment">EQUIPMENT</button>
+        <button class="menu-btn" id="btn-collection">COLLECTION</button>
+        <button class="menu-btn" id="btn-achievements">ACHIEVEMENTS</button>
+        <button class="menu-btn" id="btn-settings">SETTINGS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dungeon-select" class="screen hidden">
+    <div class="panel dungeon-panel">
+      <h2>Select Dungeon</h2>
+      <div id="dungeon-list" class="dungeon-list"></div>
+      <button class="menu-btn" id="btn-back-dungeon">BACK</button>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div class="hp-block">
+        <div class="hp-label">HP</div>
+        <div class="bar-outer"><div id="hp-bar" class="bar-fill hp"></div></div>
+        <div id="hp-text" class="bar-text">100/100</div>
+      </div>
+      <div class="coin-block">
+        <span class="coin-icon">◉</span>
+        <span id="coin-count">0</span>
+      </div>
+      <div id="quest-tracker">
+        <div class="quest-title">Objective</div>
+        <div id="quest-text">Clear the dungeon</div>
+      </div>
+    </div>
+
+    <div id="boss-hp-wrap" class="hidden">
+      <div id="boss-name">BOSS</div>
+      <div class="bar-outer boss"><div id="boss-hp-bar" class="bar-fill boss"></div></div>
+    </div>
+
+    <canvas id="minimap" width="120" height="120"></canvas>
+
+    <div id="joystick-zone">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <div id="skill-buttons">
+      <button class="skill-btn" id="skill-1" data-skill="0"><span class="skill-icon">🔥</span><span class="cd-overlay"></span><span class="skill-key">1</span></button>
+      <button class="skill-btn" id="skill-2" data-skill="1"><span class="skill-icon">⚡</span><span class="cd-overlay"></span><span class="skill-key">2</span></button>
+      <button class="skill-btn ult" id="skill-ult" data-skill="2"><span class="skill-icon">☄️</span><span class="cd-overlay"></span><span class="skill-key">3</span></button>
+      <button class="skill-btn dash" id="skill-dash" data-skill="3"><span class="skill-icon">💨</span><span class="cd-overlay"></span><span class="skill-key">⇧</span></button>
+    </div>
+
+    <button id="btn-summon" class="hidden">SUMMON<br/><span id="summon-cost">50</span> ◉</button>
+    <button id="btn-pause">❚❚</button>
+  </div>
+
+  <div id="levelup-screen" class="screen overlay hidden">
+    <h2>LEVEL UP!</h2>
+    <p class="levelup-sub">Choose an upgrade</p>
+    <div id="levelup-choices" class="choice-grid"></div>
+  </div>
+
+  <div id="reward-screen" class="screen overlay hidden">
+    <h2 id="reward-title">VICTORY!</h2>
+    <div id="reward-list" class="reward-list"></div>
+    <button class="menu-btn primary" id="btn-claim-reward">CLAIM</button>
+  </div>
+
+  <div id="pause-screen" class="screen overlay hidden">
+    <h2>PAUSED</h2>
+    <button class="menu-btn primary" id="btn-resume">RESUME</button>
+    <button class="menu-btn" id="btn-save">SAVE GAME</button>
+    <button class="menu-btn" id="btn-quit">QUIT TO MENU</button>
+  </div>
+
+  <div id="equipment-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Equipment</h2>
+      <div class="equip-layout">
+        <div id="equip-slots" class="equip-slots"></div>
+        <div id="inventory-grid" class="inventory-grid"></div>
+      </div>
+      <div class="panel-stats" id="player-stats"></div>
+      <button class="menu-btn" id="btn-back-equip">BACK</button>
+    </div>
+  </div>
+
+  <div id="collection-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Collection</h2>
+      <div id="collection-grid" class="collection-grid"></div>
+      <button class="menu-btn" id="btn-back-collection">BACK</button>
+    </div>
+  </div>
+
+  <div id="achievements-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Achievements</h2>
+      <div id="achievements-list" class="achievements-list"></div>
+      <button class="menu-btn" id="btn-back-achievements">BACK</button>
+    </div>
+  </div>
+
+  <div id="settings-screen" class="screen hidden">
+    <div class="panel">
+      <h2>Settings</h2>
+      <label class="setting-row">Master Volume <input type="range" id="vol-master" min="0" max="100" value="70" /></label>
+      <label class="setting-row">Music <input type="range" id="vol-music" min="0" max="100" value="50" /></label>
+      <label class="setting-row">SFX <input type="range" id="vol-sfx" min="0" max="100" value="80" /></label>
+      <label class="setting-row"><input type="checkbox" id="toggle-damage" checked /> Damage Numbers</label>
+      <label class="setting-row"><input type="checkbox" id="toggle-shake" checked /> Screen Shake</label>
+      <p id="save-stamp" class="setting-row" style="opacity:.75;font-size:.9em">Last saved: —</p>
+      <button class="menu-btn" id="btn-export-save">Export Save</button>
+      <button class="menu-btn" id="btn-import-save">Import Save</button>
+      <button class="menu-btn" id="btn-reset-save">Reset Save Data</button>
+      <button class="menu-btn" id="btn-back-settings">BACK</button>
+    </div>
+  </div>
+
+  <div id="upgrade-screen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Permanent Upgrades</h2>
+      <div class="gem-display">Rare Gems: <span id="gem-count">0</span></div>
+      <div id="upgrade-list" class="upgrade-list"></div>
+      <button class="menu-btn primary" id="btn-next-dungeon">NEXT DUNGEON</button>
+      <button class="menu-btn" id="btn-back-upgrade">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="damage-layer"></div>
+  <div id="toast" class="hidden"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "dungeon-legion",
+  "version": "1.0.0",
+  "description": "2.5D Mobile Action RPG - Dungeon Legion",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve . -p 3000",
+    "dev": "npx --yes serve . -p 3000",
+    "build": "node -e \"console.log('Static site — no build step')\""
+  },
+  "license": "MIT"
+}
